@@ -1,0 +1,4 @@
+# Personas que pueden figurar como «Responsable:» de un commit (regla A3, estándar de desarrollo Q1).
+# Agregar a alguien lleva el OK del founder, citado en el commit que lo agrega.
+# Formato: una persona por línea, nombre y alias separados por coma (con o sin tildes da igual).
+Alejandro, founder, Alejandro Herrera

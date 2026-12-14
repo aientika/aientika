@@ -1,0 +1,5 @@
+# Prefijos que cuentan como codigo para scripts/verificar_responsable.py. Uno por linea.
+src/
+scripts/
+Dockerfile.conector
+requirements-conector.txt

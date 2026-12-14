@@ -1,0 +1,58 @@
+# Estandar de desarrollo, Q1 (compuerta determinista): docs/metodologia/ESTANDAR_DESARROLLO.md.
+# Corre en cada PR y en cada push a la rama principal. No despliega nada.
+#   1. Secretos en lo que agrega el cambio (R1).
+#   2. Renglon «Responsable:» en cada commit que toca codigo (A3).
+#   3. Las pruebas de esos dos controles (con control positivo, R60).
+name: Estandar Q1
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  q1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Historia completa: el verificador de responsable busca el commit que lo agrego
+          # (el corte) y recorre el rango del PR.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Rango a revisar
+        id: rango
+        env:
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          if [ -n "$BASE_PR" ]; then
+            BASE="$BASE_PR"
+          elif [ -n "$ANTES" ] && [ "$ANTES" != "0000000000000000000000000000000000000000" ]; then
+            BASE="$ANTES"
+          else
+            BASE="$(git rev-parse HEAD~1)"
+          fi
+          echo "rango=$BASE..HEAD" >> "$GITHUB_OUTPUT"
+          echo "Rango: $BASE..HEAD"
+
+      - name: Secretos en lo que agrega el cambio (R1)
+        run: bash scripts/check-secrets.sh --rango "${{ steps.rango.outputs.rango }}"
+
+      - name: Responsable en cada commit que toca codigo (A3)
+        # Aqui falla la falta del renglon. «sin responsable (espera OK)» se permite: lo que frena
+        # es salir a produccion con un commit asi, y eso se revisa al desplegar.
+        run: python scripts/verificar_responsable.py --rango "${{ steps.rango.outputs.rango }}" --permitir-sin-responsable
+
+      - name: Pruebas de los controles
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest -q -p no:cacheprovider --noconftest tests/unit/test_verificar_responsable.py tests/unit/test_check_secrets.py
