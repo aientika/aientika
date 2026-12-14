@@ -159,6 +159,11 @@ def _corte() -> str | None:
     return salida[-1] if salida else None
 
 
+def _fecha(sha: str) -> int:
+    """Fecha de commit (segundos) de `sha`."""
+    return int(_git("show", "-s", "--format=%ct", sha).strip() or 0)
+
+
 def _es_ancestro(a: str, b: str) -> bool:
     return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=ROOT).returncode == 0
 
@@ -177,8 +182,11 @@ def modo_rango(rango: str, personas: set[str], permitir_sin_responsable: bool = 
         return 2
     malos: list[str] = []
     revisados = 0
+    fecha_corte = _fecha(corte)
     for sha in _git("rev-list", "--no-merges", rango).split():
-        if _es_ancestro(sha, corte):
+        # Lo anterior al corte no se re-etiqueta: ni sus ancestros ni lo que se commiteó antes en
+        # otra rama (un PR abierto antes de adoptar el estándar no queda en rojo por eso).
+        if _es_ancestro(sha, corte) or _fecha(sha) < fecha_corte:
             continue
         rutas = _git("show", "--name-only", "--format=", sha).splitlines()
         if not toca_codigo(rutas):

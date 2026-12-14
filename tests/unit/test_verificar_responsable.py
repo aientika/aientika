@@ -103,10 +103,11 @@ def test_el_hook_commit_msg_queda_instalado_por_instalar_hooks():
     assert "commit-msg" in texto and "verificar_responsable.py --mensaje" in texto
 
 
-def _rango_falso(monkeypatch, mensaje):
-    """Un rango de un solo commit que toca código, sin git de verdad."""
+def _rango_falso(monkeypatch, mensaje, fecha_commit=200):
+    """Un rango de un solo commit que toca código, sin git de verdad (corte en la fecha 100)."""
     monkeypatch.setattr(vr, "_corte", lambda: "c" * 40)
     monkeypatch.setattr(vr, "_es_ancestro", lambda a, b: False)
+    monkeypatch.setattr(vr, "_fecha", lambda sha: 100 if sha == "c" * 40 else fecha_commit)
     monkeypatch.setattr(vr, "toca_codigo", lambda rutas, prefijos=None: True)
 
     def git(*args):
@@ -132,3 +133,8 @@ def test_en_el_deploy_sin_responsable_frena(monkeypatch):
 def test_en_el_pr_sin_renglon_falla_igual(monkeypatch):
     _rango_falso(monkeypatch, "feat: x\n\nsin renglon\n")
     assert vr.modo_rango("A..B", PERSONAS, permitir_sin_responsable=True) == 1
+
+
+def test_un_commit_anterior_al_corte_en_otra_rama_no_se_revisa(monkeypatch):
+    _rango_falso(monkeypatch, "feat: x\n\nsin renglon\n", fecha_commit=50)
+    assert vr.modo_rango("A..B", PERSONAS, permitir_sin_responsable=True) == 0
